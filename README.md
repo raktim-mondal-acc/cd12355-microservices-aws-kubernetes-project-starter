@@ -129,3 +129,74 @@ Please provide up to 3 sentences for each suggestion. Additional content in your
 ### Best Practices
 * Dockerfile uses an appropriate base image for the application being deployed. Complex commands in the Dockerfile include a comment describing what it is doing.
 * The Docker images use semantic versioning with three numbers separated by dots, e.g. `1.2.1` and  versioning is visible in the  screenshot. See [Semantic Versioning](https://semver.org/) for more details.
+
+---
+
+## Deployment Architecture and Release Guide
+
+### Architecture Overview
+
+The Coworking Space Analytics application uses AWS CodeBuild,
+Amazon ECR, Amazon EKS, Kubernetes, PostgreSQL, and AWS CloudWatch.
+
+GitHub stores the application source code and deployment configuration.
+AWS CodeBuild builds the Docker image using the repository's Dockerfile
+and buildspec.yml. Amazon ECR stores the versioned container images.
+
+Amazon EKS provides the Kubernetes environment for running the
+analytics application. PostgreSQL is deployed using a Helm chart
+and provides persistent storage for application data.
+
+### Continuous Integration
+
+The CodeBuild project, coworking-analytics-build, retrieves source
+code from GitHub and executes buildspec.yml.
+
+The pipeline authenticates with Amazon ECR, builds the Docker image,
+and pushes it to the coworking-analytics repository.
+
+The Docker images follow semantic versioning, such as 1.0.2.
+
+### Deployment Configuration
+
+The deployment/coworking.yaml file defines the Kubernetes Service
+and Deployment.
+
+The application runs on port 5153 and uses health and readiness
+checks to monitor application availability.
+
+The deployment/configmap.yaml file defines database configuration
+and references a Kubernetes Secret for the database password.
+
+### Releasing New Versions
+kubectl apply -f deployment/configmap.yaml
+kubectl apply -f deployment/coworking.yaml
+kubectl rollout status deployment/coworking
+
+Developers update the application code and assign a new image
+version in buildspec.yml.
+
+After committing and pushing the changes to GitHub, they run
+the AWS CodeBuild pipeline.
+
+Once the image is available in Amazon ECR, the Kubernetes
+Deployment image reference is updated to the new version.
+
+The updated Kubernetes configuration is then applied to
+the cluster.
+
+### Monitoring
+
+AWS CloudWatch is used to inspect application logs and
+investigate operational issues.
+
+Kubernetes health and readiness probes help identify
+unhealthy application containers.
+
+### Cost Considerations
+
+AWS EKS and EC2 worker nodes incur charges while running.
+Development environments should be removed when not needed.
+
+Unused EBS volumes and load balancers should also be
+reviewed to avoid unnecessary costs.
